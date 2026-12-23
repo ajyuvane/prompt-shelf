@@ -4,13 +4,31 @@
     "author": "Tatiana Tsiguleva",
     "url": "https://x.com/ciguleva/status/1743541689237844014",
     "time": "2024-01-06T07:55:06Z",
-    "prompt": "Photo of a woman, reflection in Car Surfaces --ar 2:3 --v 6.0 --style raw"
+    "prompt": "Photo of a reflection of a woman, reflection on Compact Disc wall, muted tones, low contrast, minimalist, Depth of Field --ar 2:3 --v 6.0 --style raw",
+    "cover": "/media/GDJNiCDbkAA3p7a.jpg"
+  },
+  {
+    "type": "image",
+    "author": "Tatiana Tsiguleva",
+    "url": "https://x.com/ciguleva/status/1743541689237844014",
+    "time": "2024-01-06T07:55:06Z",
+    "prompt": "Photo of a woman, reflection in Car Surfaces --ar 2:3 --v 6.0 --style raw",
+    "cover": "/media/GDJN7FAaIAExwVf.jpg"
   },
   {
     "type": "image",
     "author": "Descent",
     "url": "https://x.com/808Drift/status/1743520095677370680",
     "time": "2024-01-06T06:29:18Z",
-    "prompt": "digital print showing [subject] in the style of cyberpunk, fragmented figuration, intense urban street art, gutai, hurufiyya --v 6.0"
+    "prompt": "digital print showing [subject] in the style of cyberpunk, fragmented figuration, intense urban street art, gutai, hurufiyya --v 6.0",
+    "cover": "/media/GDI6HjybsAAqF2R.jpg"
+  },
+  {
+    "type": "image",
+    "author": "Descent",
+    "url": "https://x.com/808Drift/status/1743520095677370680",
+    "time": "2024-01-06T06:29:18Z",
+    "prompt": "digital print showing [subject] in the style of cyberpunk, fragmented figuration, intense urban street art, gutai, hurufiyya --v 6.0",
+    "cover": "/media/GDI6H6wbcAAAzHI.jpg"
   }
 ]
