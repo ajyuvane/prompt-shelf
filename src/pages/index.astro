@@ -1,0 +1,107 @@
+---
+import prompts from '../prompts.json';
+const filters = { all: '全部', image: '图片', video: '视频' };
+const format = new Intl.DateTimeFormat('zh-CN',{ timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit' });
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>提示词架 · AJ</title>
+</head>
+<body>
+<main>
+  <header>
+    <svg width="30" height="30" viewBox="0 0 30 30" fill="currentColor" aria-hidden="true">
+      <rect x="2" y="5" width="5" height="20" rx="1"/><rect x="9" y="2" width="5" height="23" rx="1"/><path d="M16 7l5-2 7 18-5 2z"/>
+    </svg>
+    AJ / Prompt Shelf
+  </header>
+  <h1>提示词架</h1>
+  <p class="intro">AJ 从 X 收藏的图像与视频生成提示词</p>
+  <nav aria-label="按类型筛选">
+    {Object.entries(filters).map(([key,label]) =>
+      <button data-filter={key} aria-pressed={String(key==='all')}>{label}
+        <small>{prompts.filter(p=>key==='all'||p.type===key).length}</small>
+      </button>)}
+  </nav>
+  {prompts.map(p=>
+    <article data-type={p.type}>
+      <div class="meta">
+        <span>{p.type==='image'?'图片':'视频'}</span>
+        <a href={p.url} target="_blank" rel="noopener noreferrer" title="在 X 查看原帖">{p.author} ↗</a>
+        <time datetime={p.time} title="北京时间">{format.format(new Date(p.time))}</time>
+      </div>
+      <p dir="auto">{p.prompt}</p>
+      <button class="copy">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+          <rect x="5" y="5" width="9" height="10" rx="2"/><path d="M2 11V3Q2 1 4 1H11"/>
+        </svg>
+        <span aria-live="polite">复制</span>
+      </button>
+    </article>)}
+  <p id="empty" role="status" hidden={prompts.length>0}>暂无收藏</p>
+</main>
+<script is:inline>
+  const tabs = document.querySelectorAll('[data-filter]');
+  const rows = document.querySelectorAll('article');
+  for (const tab of tabs) tab.onclick = () => {
+    for (const item of tabs) item.setAttribute('aria-pressed', String(item === tab));
+    const type = tab.dataset.filter;
+    for (const row of rows) row.hidden = type !== 'all' && type !== row.dataset.type;
+    const empty = document.querySelector('#empty');
+    empty.hidden = !!document.querySelector('article:not([hidden])');
+    empty.textContent = type === 'all' ? '暂无收藏' : '还没有收藏' + (type === 'video' ? '视频' : '图片') + '提示词';
+  };
+  for (const row of rows) {
+    const button = row.querySelector('.copy');
+    const label = button.querySelector('span');
+    const prompt = row.querySelector('p');
+    let timer;
+    button.onclick = async () => {
+      clearTimeout(timer);
+      try {
+        await navigator.clipboard.writeText(prompt.textContent);
+        label.textContent = '已复制';
+      } catch {
+        window.getSelection().selectAllChildren(prompt);
+        label.textContent = '请手动复制';
+      }
+      timer = setTimeout(() => label.textContent = '复制', 2200);
+    };
+  }
+</script>
+<style>
+  body{margin:0;background:#fcfcfa;color:#252822;font:16px/1.6 system-ui,sans-serif}
+  main{max-width:860px;margin:auto;padding:44px 6vw 100px}
+  header,nav,.meta,button{display:flex;align-items:center;gap:10px}
+  header{font-size:15px;font-weight:600;letter-spacing:.03em}
+  header svg,.meta span{color:#426451}
+  h1{margin:72px 0 4px;font-size:clamp(36px,6vw,52px);letter-spacing:.03em}
+  .intro,#empty,.meta,button{color:#656961}
+  .intro{margin:0 0 48px}
+  nav,article{border-bottom:1px solid #dfdfda}
+  nav{gap:30px}
+  button{background:none;border:0;padding:12px 0;font:inherit;font-size:15px;cursor:pointer}
+  button[aria-pressed=true]{box-shadow:0 2px #284f39;color:#284f39;font-weight:650}
+  small{font:13px monospace}
+  article:not([hidden]){display:grid;grid-template-columns:1fr auto;gap:10px 38px;padding:30px 0 34px}
+  .meta{flex-wrap:wrap;gap:8px 16px;font-size:13px}
+  .meta span{background:#eaf0e9;padding:2px 8px;border-radius:4px}
+  a{color:inherit;text-decoration:none}
+  a:hover{text-decoration:underline}
+  article p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:18px/1.65 Georgia,serif}
+  .copy{grid-area:1/2;align-self:start;padding:4px 6px;font-size:14px;gap:6px}
+  button:hover,a:hover{color:#163e29}
+  #empty{text-align:center;margin:80px auto}
+  @media(max-width:640px){
+    main{padding-top:28px}h1{margin-top:46px}
+    article:not([hidden]){column-gap:6px}
+    article p{grid-column:1/-1}
+    time{width:100%}
+    nav{gap:22px}
+  }
+</style>
+</body>
+</html>
