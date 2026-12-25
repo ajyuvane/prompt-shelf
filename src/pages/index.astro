@@ -8,7 +8,13 @@ type Entry = {
   cover?:string; video?:string; needsGeneration?:boolean;
 };
 const available = (path?:string) => path?.startsWith('/media/') && existsSync('public'+path);
-const items = (data as Entry[]).filter(p => !p.needsGeneration && available(p.cover) && (p.type==='image'||available(p.video)));
+const items = (data as Entry[])
+  .filter(p => !p.needsGeneration && available(p.cover) && (p.type==='image'||available(p.video)))
+  .sort((a,b) => Date.parse(b.time) - Date.parse(a.time));
+const PAGE = 24;
+const firstBatch = items.slice(0, PAGE);
+const rest = items.slice(PAGE);
+const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
 const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
 ---
 <!doctype html>
@@ -33,10 +39,10 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
 </header>
 <main>
   <section aria-label="作品墙">
-    {items.map((p,i) =>
+    {firstBatch.map((p,i) =>
       <article data-type={p.type}>
         <button class="open" aria-haspopup="dialog" aria-label={`查看 ${p.author} 的作品 ${i+1}`}>
-          <img src={p.cover} alt={p.prompt} loading={i<8?'eager':'lazy'}/>
+          <img src={p.cover} alt={p.prompt} loading={i<8?'eager':'lazy'} decoding="async"/>
           {p.type==='video' && <span class="play" aria-hidden="true">▶</span>}
         </button>
         <div class="overlay">
@@ -61,26 +67,54 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
         </template>
       </article>)}
   </section>
+  <div class="pager" hidden={rest.length===0}>
+    <div id="sentinel" aria-hidden="true"></div>
+    <button id="load-more" type="button">加载更多（还有 {rest.length} 条）</button>
+  </div>
   <p class="empty" role="status" hidden={items.length>0}>暂无作品</p>
 </main>
 <dialog aria-labelledby="heading">
   <button class="close" aria-label="关闭">×</button>
   <div id="detail"></div>
 </dialog>
+<script is:inline type="application/json" id="pool" set:html={poolJson}></script>
 <script>
+  type PoolEntry = {
+    type:string; prompt:string; author:string; time:string; url:string;
+    cover?:string; video?:string;
+  };
   const dialog = document.querySelector('dialog')!;
   const detail = document.querySelector('#detail')!;
-  const cards = [...document.querySelectorAll('article')];
   const tabs = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
   const empty = document.querySelector<HTMLElement>('.empty')!;
-  for (const tab of tabs) tab.onclick = () => {
-    const type = tab.dataset.filter;
-    for (const other of tabs) other.setAttribute('aria-pressed',String(other===tab));
-    for (const card of cards) card.hidden = type!=='all' && card.dataset.type!==type;
-    empty.hidden = cards.some(card=>!card.hidden);
-    empty.textContent = type==='all' ? '暂无作品' : '暂无'+tab.textContent+'作品';
-  };
+  const pager = document.querySelector<HTMLElement>('.pager')!;
+  const sentinel = document.querySelector('#sentinel')!;
+  const loadBtn = document.querySelector<HTMLButtonElement>('#load-more')!;
+  const grid = document.querySelector('section')!;
+  const pool: PoolEntry[] = JSON.parse(document.querySelector('#pool')!.textContent ?? '[]');
 
+  const PAGE = 24;
+  const labels: Record<string,string> = {all:'全部', image:'图片', video:'视频'};
+  const fmt = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
+  let cards = [...document.querySelectorAll('article')] as HTMLElement[];
+  let type = 'all';
+  let limit = PAGE;
+  let seq = cards.length;
+
+  function el(tag:string, cls?:string){
+    const n = document.createElement(tag);
+    if(cls) n.className = cls;
+    return n;
+  }
+  function wireCard(card:HTMLElement){
+    enableCopy(card.querySelector('.copy')!, card.querySelector('.overlay span')!);
+    card.querySelector<HTMLButtonElement>('.open')!.onclick = () => {
+      detail.replaceChildren(card.querySelector('template')!.content.cloneNode(true));
+      enableCopy(detail.querySelector('.copy')!, detail.querySelector('p')!);
+      dialog.showModal();
+      detail.querySelector('video')?.play().catch(()=>{});
+    };
+  }
   function enableCopy(button:HTMLButtonElement, source:HTMLElement) {
     const initial = button.textContent;
     let timer:number;
@@ -97,18 +131,115 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
       timer = window.setTimeout(()=>button.textContent=initial,1800);
     };
   }
-  for (const card of cards) {
-    enableCopy(card.querySelector('.copy')!,card.querySelector('.overlay span')!);
-    card.querySelector<HTMLButtonElement>('.open')!.onclick = () => {
-      detail.replaceChildren(card.querySelector('template')!.content.cloneNode(true));
-      enableCopy(detail.querySelector('.copy')!,detail.querySelector('p')!);
-      dialog.showModal();
-      detail.querySelector('video')?.play().catch(()=>{});
-    };
+
+  function makeCard(p:PoolEntry){
+    const art = el('article');
+    art.dataset.type = p.type;
+    const open = el('button','open');
+    open.type = 'button';
+    open.setAttribute('aria-haspopup','dialog');
+    open.setAttribute('aria-label', `查看 ${p.author} 的作品 ${++seq}`);
+    const img = el('img');
+    img.src = p.cover!; img.alt = p.prompt;
+    img.loading = 'lazy'; img.decoding = 'async';
+    open.append(img);
+    if(p.type==='video'){
+      const play = el('span','play');
+      play.setAttribute('aria-hidden','true');
+      play.textContent = '▶';
+      open.append(play);
+    }
+    const overlay = el('div','overlay');
+    const span = el('span'); span.textContent = p.prompt;
+    const copy = el('button','copy');
+    copy.type='button'; copy.setAttribute('aria-live','polite'); copy.textContent='复制';
+    overlay.append(span,copy);
+    const tpl = el('template');
+    const viewer = el('div','viewer');
+    if(p.type==='video'){
+      const v = el('video') as HTMLVideoElement;
+      v.controls = true; v.playsInline = true;
+      v.poster = p.cover!; v.src = p.video!;
+      viewer.append(v);
+    } else {
+      const vi = el('img') as HTMLImageElement;
+      vi.src = p.cover!; vi.alt = p.prompt;
+      vi.loading = 'lazy'; vi.decoding = 'async';
+      viewer.append(vi);
+    }
+    const info = el('div','info');
+    const h2 = el('h2'); h2.id = 'heading'; h2.textContent = p.author;
+    const time = el('time') as HTMLTimeElement;
+    time.dateTime = p.time; time.textContent = fmt.format(new Date(p.time))+' 北京时间';
+    const pr = el('p'); pr.dir = 'auto'; pr.textContent = p.prompt;
+    const foot = el('footer');
+    const copy2 = el('button','copy');
+    copy2.type='button'; copy2.setAttribute('aria-live','polite'); copy2.textContent='复制提示词';
+    const a = el('a') as HTMLAnchorElement;
+    a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = '查看原推 ↗';
+    foot.append(copy2,a);
+    info.append(h2,time,pr,foot);
+    tpl.content.append(viewer,info);
+    art.append(open,overlay,tpl);
+    return art;
   }
+
+  function render(){
+    let shown = 0, total = 0;
+    for(const card of cards){
+      const match = type==='all' || card.dataset.type===type;
+      if(!match){ card.hidden = true; continue; }
+      total++;
+      if(shown >= limit) card.hidden = true;
+      else { card.hidden = false; shown++; }
+    }
+    empty.hidden = shown > 0;
+    empty.textContent = type==='all' ? '暂无作品' : '暂无'+labels[type]+'作品';
+    const poolMatching = pool.reduce((n,p) => n + (type==='all'||p.type===type ? 1:0), 0);
+    const moreCount = (total - shown) + poolMatching;
+    pager.hidden = moreCount <= 0;
+    loadBtn.textContent = `加载更多（还有 ${moreCount} 条）`;
+  }
+  function fill(){
+    while(pool.length){
+      render();
+      let visible = 0;
+      for(const card of cards) if(!card.hidden) visible++;
+      if(visible >= limit) break;
+      const batch = pool.splice(0, PAGE);
+      for(const p of batch){
+        const card = makeCard(p);
+        grid.append(card);
+        wireCard(card);
+        cards.push(card);
+      }
+    }
+    render();
+    io.unobserve(sentinel);
+    io.observe(sentinel);
+  }
+  function loadNext(){
+    limit += PAGE;
+    fill();
+  }
+  const io = new IntersectionObserver(entries => {
+    if(entries.some(e => e.isIntersecting)) loadNext();
+  });
+
+  for(const card of cards) wireCard(card);
+  for(const tab of tabs) tab.onclick = () => {
+    type = tab.dataset.filter!;
+    limit = PAGE;
+    for(const other of tabs) other.setAttribute('aria-pressed',String(other===tab));
+    render();
+    fill();
+  };
+  loadBtn.onclick = loadNext;
   dialog.querySelector<HTMLButtonElement>('.close')!.onclick = ()=>dialog.close();
   dialog.onclick = event => { if(event.target===dialog) dialog.close(); };
   dialog.onclose = ()=>detail.replaceChildren();
+  render();
+  io.observe(sentinel);
 </script>
 </body>
 </html>

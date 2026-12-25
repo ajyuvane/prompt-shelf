@@ -53,3 +53,7 @@ a:hover { text-decoration:underline }
   .info { padding:20px; max-height:none }
   .info p { margin:16px 0 }
 }
+.pager { text-align:center }
+#load-more { margin:26px auto 42px; border-radius:30px; padding:9px 22px; background:#262729; color:#ccc }
+#load-more:hover { background:#37383a }
+#sentinel { height:1px }
