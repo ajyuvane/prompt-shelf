@@ -1,4 +1,5 @@
 ---
+import Logo from '../components/Logo.astro';
 import { items } from '../items';
 import './wall.css';
 
@@ -23,7 +24,7 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
 <body>
 <header>
   <div class="brand">
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.2" y="4.2" width="4.6" height="8" rx="1.6"/><rect x="16.2" y="5.6" width="4.6" height="6.6" rx="1.6"/><rect x="3.2" y="14" width="4.6" height="7.4" rx="1.6"/><rect x="9.7" y="13.3" width="4.6" height="8.1" rx="1.6"/><rect x="16.2" y="14.7" width="4.6" height="6.7" rx="1.6"/></g><rect x="9.7" y="3" width="4.6" height="9.2" rx="1.6"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M2 12.2H22"/><path d="M2 21.4H22"/></g></svg>
+    <Logo size={22}/>
     <h1>PromptShelf</h1><span>提示词架</span>
   </div>
   <nav aria-label="作品类型">
@@ -56,7 +57,7 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
   </div>
   <p class="empty" role="status" hidden={items.length>0}>暂无作品</p>
 </main>
-<footer><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.2" y="4.2" width="4.6" height="8" rx="1.6"/><rect x="16.2" y="5.6" width="4.6" height="6.6" rx="1.6"/><rect x="3.2" y="14" width="4.6" height="7.4" rx="1.6"/><rect x="9.7" y="13.3" width="4.6" height="8.1" rx="1.6"/><rect x="16.2" y="14.7" width="4.6" height="6.7" rx="1.6"/></g><rect x="9.7" y="3" width="4.6" height="9.2" rx="1.6"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M2 12.2H22"/><path d="M2 21.4H22"/></g></svg><span>PromptShelf · 提示词架 · 数据来自 X 公开推文</span></footer>
+<footer><Logo size={15}/><span>PromptShelf · 提示词架 · 数据来自 X 公开推文</span></footer>
 <script is:inline type="application/json" id="pool" set:html={poolJson}></script>
 <script>
   type PoolEntry = {
