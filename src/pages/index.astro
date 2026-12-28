@@ -17,13 +17,13 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
   <meta property="og:title" content="PromptShelf"/>
   <meta property="og:description" content="浏览来自 X 公开推文的图片与视频作品，复制完整提示词。"/>
   <meta property="og:type" content="website"/>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png"/>
 </head>
 <body>
 <header>
   <div class="brand">
-    <svg width="25" height="25" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true">
-      <rect x="1" y="5" width="5" height="18" rx="1"/><rect x="8" y="2" width="5" height="21" rx="1"/><path d="M14 6l5-2 6 17-5 2z"/>
-    </svg>
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.2" y="4.2" width="4.6" height="8" rx="1.6"/><rect x="16.2" y="5.6" width="4.6" height="6.6" rx="1.6"/><rect x="3.2" y="14" width="4.6" height="7.4" rx="1.6"/><rect x="9.7" y="13.3" width="4.6" height="8.1" rx="1.6"/><rect x="16.2" y="14.7" width="4.6" height="6.7" rx="1.6"/></g><rect x="9.7" y="3" width="4.6" height="9.2" rx="1.6"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M2 12.2H22"/><path d="M2 21.4H22"/></g></svg>
     <h1>PromptShelf</h1><span>提示词架</span>
   </div>
   <nav aria-label="作品类型">
@@ -57,7 +57,7 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
   </div>
   <p class="empty" role="status" hidden={items.length>0}>暂无作品</p>
 </main>
-<footer>PromptShelf · 提示词架 · 数据来自 X 公开推文</footer>
+<footer><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="2"><rect x="3.2" y="4.2" width="4.6" height="8" rx="1.6"/><rect x="16.2" y="5.6" width="4.6" height="6.6" rx="1.6"/><rect x="3.2" y="14" width="4.6" height="7.4" rx="1.6"/><rect x="9.7" y="13.3" width="4.6" height="8.1" rx="1.6"/><rect x="16.2" y="14.7" width="4.6" height="6.7" rx="1.6"/></g><rect x="9.7" y="3" width="4.6" height="9.2" rx="1.6"/><g stroke="currentColor" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M2 12.2H22"/><path d="M2 21.4H22"/></g></svg><span>PromptShelf · 提示词架 · 数据来自 X 公开推文</span></footer>
 <script is:inline type="application/json" id="pool" set:html={poolJson}></script>
 <script>
   type PoolEntry = {
