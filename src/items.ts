@@ -16,5 +16,5 @@ export const items = (data as Entry[])
     counts.set(id, count);
     return {...entry, slug: count === 1 ? id : id + '-' + count};
   })
-  .filter(p => !p.needsGeneration && available(p.cover) && (p.type==='image'||available(p.video)))
+  .filter(p => !p.needsGeneration && (p.type==='text' || (available(p.cover) && (p.type==='image' || available(p.video)))))
   .sort((a,b) => Date.parse(b.time) - Date.parse(a.time));

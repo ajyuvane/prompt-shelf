@@ -2,6 +2,7 @@
 import { items } from '../items';
 import './wall.css';
 
+const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium'});
 const PAGE = 24;
 const firstBatch = items.slice(0, PAGE);
 const rest = items.slice(PAGE);
@@ -26,7 +27,7 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
     <h1>PromptShelf</h1><span>提示词架</span>
   </div>
   <nav aria-label="作品类型">
-    {Object.entries({all:'全部',image:'图片',video:'视频'}).map(([key,label]) =>
+    {Object.entries({all:'全部',image:'图片',video:'视频',text:'文字'}).map(([key,label]) =>
       <button data-filter={key} aria-pressed={String(key==='all')}>{label}</button>)}
   </nav>
 </header>
@@ -35,11 +36,17 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
     {firstBatch.map((p,i) =>
       <article data-type={p.type}>
         <a class="open" href={`/p/${p.slug}/`} aria-label={`查看 ${p.author} 的作品 ${i+1}`}>
-          <img src={p.cover} alt={p.prompt} loading={i<8?'eager':'lazy'} decoding="async"/>
+          {p.type==='text' ?
+            <div class="textcard">
+              <span class="badge">文字</span>
+              <div class="excerpt" dir="auto">{p.prompt}</div>
+              <div class="meta">{p.author} · {date.format(new Date(p.time))}</div>
+            </div> :
+            <img src={p.cover} alt={p.prompt} loading={i<8?'eager':'lazy'} decoding="async"/>}
           {p.type==='video' && <span class="play" aria-hidden="true">▶</span>}
         </a>
         <div class="overlay">
-          <span>{p.prompt}</span>
+          {p.type!=='text' && <span>{p.prompt}</span>}
           <button class="copy" aria-live="polite">复制</button>
         </div>
       </article>)}
@@ -54,7 +61,7 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
 <script is:inline type="application/json" id="pool" set:html={poolJson}></script>
 <script>
   type PoolEntry = {
-    type:string; prompt:string; author:string; slug:string; cover:string;
+    type:string; prompt:string; author:string; slug:string; time:string; cover?:string;
   };
   const tabs = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
   const empty = document.querySelector<HTMLElement>('.empty')!;
@@ -64,8 +71,9 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
   const grid = document.querySelector('section')!;
   const pool: PoolEntry[] = JSON.parse(document.querySelector('#pool')!.textContent ?? '[]');
 
+  const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium'});
   const PAGE = 24;
-  const labels: Record<string,string> = {all:'全部', image:'图片', video:'视频'};
+  const labels: Record<string,string> = {all:'全部', image:'图片', video:'视频',text:'文字'};
   let cards = [...document.querySelectorAll('article')] as HTMLElement[];
   let type = 'all';
   let limit = PAGE;
@@ -77,7 +85,7 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
     return n;
   }
   function wireCard(card:HTMLElement){
-    enableCopy(card.querySelector('.copy')!, card.querySelector('.overlay span')!);
+    enableCopy(card.querySelector('.copy')!, card.querySelector<HTMLElement>('.excerpt') ?? card.querySelector<HTMLElement>('.overlay span')!);
   }
   function enableCopy(button:HTMLButtonElement, source:HTMLElement) {
     const initial = button.textContent;
@@ -101,21 +109,35 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
     const open = el('a','open');
     open.href = `/p/${p.slug}/`;
     open.setAttribute('aria-label', `查看 ${p.author} 的作品 ${++seq}`);
-    const img = el('img');
-    img.src = p.cover; img.alt = p.prompt;
-    img.loading = 'lazy'; img.decoding = 'async';
-    open.append(img);
-    if(p.type==='video'){
-      const play = el('span','play');
-      play.setAttribute('aria-hidden','true');
-      play.textContent = '▶';
-      open.append(play);
-    }
     const overlay = el('div','overlay');
-    const span = el('span'); span.textContent = p.prompt;
+    if(p.type==='text'){
+      const body = el('div','textcard');
+      const badge = el('span','badge');
+      badge.textContent = '文字';
+      const excerpt = el('div','excerpt');
+      excerpt.dir = 'auto';
+      excerpt.textContent = p.prompt;
+      const meta = el('div','meta');
+      meta.textContent = p.author + ' · ' + date.format(new Date(p.time));
+      body.append(badge,excerpt,meta);
+      open.append(body);
+    } else {
+      const img = el('img');
+      img.src = p.cover!; img.alt = p.prompt;
+      img.loading = 'lazy'; img.decoding = 'async';
+      open.append(img);
+      if(p.type==='video'){
+        const play = el('span','play');
+        play.setAttribute('aria-hidden','true');
+        play.textContent = '▶';
+        open.append(play);
+      }
+      const span = el('span'); span.textContent = p.prompt;
+      overlay.append(span);
+    }
     const copy = el('button','copy');
     copy.type='button'; copy.setAttribute('aria-live','polite'); copy.textContent='复制';
-    overlay.append(span,copy);
+    overlay.append(copy);
     art.append(open,overlay);
     return art;
   }
