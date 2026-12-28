@@ -1,0 +1,62 @@
+---
+import { items } from '../../items';
+import '../wall.css';
+
+export function getStaticPaths() {
+  return items.map(entry => ({ params: { slug: entry.slug }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const title = (entry.title || entry.author) + ' · PromptShelf';
+const description = Array.from(entry.prompt.trim()).slice(0,160).join('');
+const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
+---
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>{title}</title>
+  <meta name="description" content={description}/>
+  <meta property="og:title" content={title}/>
+  <meta property="og:description" content={description}/>
+  <meta property="og:type" content="article"/>
+</head>
+<body class="detail">
+  <header><a href="/">← 返回列表 · PromptShelf</a></header>
+  <main>
+    <div id="detail">
+      <div class="viewer">
+        {entry.type==='video'
+          ? <video controls playsinline poster={entry.cover} src={entry.video}></video>
+          : <img src={entry.cover} alt={entry.title || entry.author}/>}
+      </div>
+      <div class="info">
+        <h1>{entry.author}</h1>
+        <time datetime={entry.time}>{date.format(new Date(entry.time))} 北京时间</time>
+        <p dir="auto">{entry.prompt}</p>
+        <footer>
+          <button class="copy" aria-live="polite">复制提示词</button>
+          <a href={entry.url} target="_blank" rel="noopener noreferrer">查看原推 ↗</a>
+        </footer>
+      </div>
+    </div>
+  </main>
+  <script is:inline>
+    const button = document.querySelector('.copy');
+    const source = document.querySelector('.info p');
+    let timer;
+    button.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(source.textContent);
+        button.textContent = '已复制';
+      } catch {
+        window.getSelection()?.selectAllChildren(source);
+        button.textContent = '已选中，请手动复制';
+      }
+      clearTimeout(timer);
+      timer = setTimeout(() => button.textContent = '复制提示词', 1800);
+    };
+  </script>
+</body>
+</html>

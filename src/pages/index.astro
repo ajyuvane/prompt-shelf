@@ -1,28 +1,21 @@
 ---
-import { existsSync } from 'node:fs';
-import data from '../prompts.json';
+import { items } from '../items';
 import './wall.css';
 
-type Entry = {
-  type:string; prompt:string; author:string; time:string; url:string;
-  cover?:string; video?:string; needsGeneration?:boolean;
-};
-const available = (path?:string) => path?.startsWith('/media/') && existsSync('public'+path);
-const items = (data as Entry[])
-  .filter(p => !p.needsGeneration && available(p.cover) && (p.type==='image'||available(p.video)))
-  .sort((a,b) => Date.parse(b.time) - Date.parse(a.time));
 const PAGE = 24;
 const firstBatch = items.slice(0, PAGE);
 const rest = items.slice(PAGE);
 const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
-const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
 ---
 <!doctype html>
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
-  <title>提示词架 · AJ</title>
+  <title>PromptShelf</title>
+  <meta property="og:title" content="PromptShelf"/>
+  <meta property="og:description" content="浏览来自 X 公开推文的图片与视频作品，复制完整提示词。"/>
+  <meta property="og:type" content="website"/>
 </head>
 <body>
 <header>
@@ -30,7 +23,7 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
     <svg width="25" height="25" viewBox="0 0 26 26" fill="currentColor" aria-hidden="true">
       <rect x="1" y="5" width="5" height="18" rx="1"/><rect x="8" y="2" width="5" height="21" rx="1"/><path d="M14 6l5-2 6 17-5 2z"/>
     </svg>
-    <h1>提示词架</h1><span>AJ</span>
+    <h1>PromptShelf</h1><span>提示词架</span>
   </div>
   <nav aria-label="作品类型">
     {Object.entries({all:'全部',image:'图片',video:'视频'}).map(([key,label]) =>
@@ -41,30 +34,14 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
   <section aria-label="作品墙">
     {firstBatch.map((p,i) =>
       <article data-type={p.type}>
-        <button class="open" aria-haspopup="dialog" aria-label={`查看 ${p.author} 的作品 ${i+1}`}>
+        <a class="open" href={`/p/${p.slug}/`} aria-label={`查看 ${p.author} 的作品 ${i+1}`}>
           <img src={p.cover} alt={p.prompt} loading={i<8?'eager':'lazy'} decoding="async"/>
           {p.type==='video' && <span class="play" aria-hidden="true">▶</span>}
-        </button>
+        </a>
         <div class="overlay">
           <span>{p.prompt}</span>
           <button class="copy" aria-live="polite">复制</button>
         </div>
-        <template>
-          <div class="viewer">
-            {p.type==='video'
-              ? <video controls playsinline poster={p.cover} src={p.video}></video>
-              : <img src={p.cover} alt={p.prompt}/>}
-          </div>
-          <div class="info">
-            <h2 id="heading">{p.author}</h2>
-            <time datetime={p.time}>{date.format(new Date(p.time))} 北京时间</time>
-            <p dir="auto">{p.prompt}</p>
-            <footer>
-              <button class="copy" aria-live="polite">复制提示词</button>
-              <a href={p.url} target="_blank" rel="noopener noreferrer">查看原推 ↗</a>
-            </footer>
-          </div>
-        </template>
       </article>)}
   </section>
   <div class="pager" hidden={rest.length===0}>
@@ -73,18 +50,12 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
   </div>
   <p class="empty" role="status" hidden={items.length>0}>暂无作品</p>
 </main>
-<dialog aria-labelledby="heading">
-  <button class="close" aria-label="关闭">×</button>
-  <div id="detail"></div>
-</dialog>
+<footer>PromptShelf · 提示词架 · 数据来自 X 公开推文</footer>
 <script is:inline type="application/json" id="pool" set:html={poolJson}></script>
 <script>
   type PoolEntry = {
-    type:string; prompt:string; author:string; time:string; url:string;
-    cover?:string; video?:string;
+    type:string; prompt:string; author:string; slug:string; cover:string;
   };
-  const dialog = document.querySelector('dialog')!;
-  const detail = document.querySelector('#detail')!;
   const tabs = document.querySelectorAll<HTMLButtonElement>('[data-filter]');
   const empty = document.querySelector<HTMLElement>('.empty')!;
   const pager = document.querySelector<HTMLElement>('.pager')!;
@@ -95,25 +66,18 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
 
   const PAGE = 24;
   const labels: Record<string,string> = {all:'全部', image:'图片', video:'视频'};
-  const fmt = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle:'medium',timeStyle:'short'});
   let cards = [...document.querySelectorAll('article')] as HTMLElement[];
   let type = 'all';
   let limit = PAGE;
   let seq = cards.length;
 
-  function el(tag:string, cls?:string){
+  function el<K extends keyof HTMLElementTagNameMap>(tag:K, cls?:string){
     const n = document.createElement(tag);
     if(cls) n.className = cls;
     return n;
   }
   function wireCard(card:HTMLElement){
     enableCopy(card.querySelector('.copy')!, card.querySelector('.overlay span')!);
-    card.querySelector<HTMLButtonElement>('.open')!.onclick = () => {
-      detail.replaceChildren(card.querySelector('template')!.content.cloneNode(true));
-      enableCopy(detail.querySelector('.copy')!, detail.querySelector('p')!);
-      dialog.showModal();
-      detail.querySelector('video')?.play().catch(()=>{});
-    };
   }
   function enableCopy(button:HTMLButtonElement, source:HTMLElement) {
     const initial = button.textContent;
@@ -123,9 +87,8 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
         await navigator.clipboard.writeText(source.textContent ?? '');
         button.textContent = '已复制';
       } catch {
-        if (!dialog.open) button.closest('article')!.querySelector<HTMLButtonElement>('.open')!.click();
-        window.getSelection()?.selectAllChildren(detail.querySelector('p')!);
-        detail.querySelector('.copy')!.textContent='已选中，请手动复制';
+        window.getSelection()?.selectAllChildren(source);
+        button.textContent='已选中，请手动复制';
       }
       clearTimeout(timer);
       timer = window.setTimeout(()=>button.textContent=initial,1800);
@@ -135,12 +98,11 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
   function makeCard(p:PoolEntry){
     const art = el('article');
     art.dataset.type = p.type;
-    const open = el('button','open');
-    open.type = 'button';
-    open.setAttribute('aria-haspopup','dialog');
+    const open = el('a','open');
+    open.href = `/p/${p.slug}/`;
     open.setAttribute('aria-label', `查看 ${p.author} 的作品 ${++seq}`);
     const img = el('img');
-    img.src = p.cover!; img.alt = p.prompt;
+    img.src = p.cover; img.alt = p.prompt;
     img.loading = 'lazy'; img.decoding = 'async';
     open.append(img);
     if(p.type==='video'){
@@ -154,33 +116,7 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
     const copy = el('button','copy');
     copy.type='button'; copy.setAttribute('aria-live','polite'); copy.textContent='复制';
     overlay.append(span,copy);
-    const tpl = el('template');
-    const viewer = el('div','viewer');
-    if(p.type==='video'){
-      const v = el('video') as HTMLVideoElement;
-      v.controls = true; v.playsInline = true;
-      v.poster = p.cover!; v.src = p.video!;
-      viewer.append(v);
-    } else {
-      const vi = el('img') as HTMLImageElement;
-      vi.src = p.cover!; vi.alt = p.prompt;
-      vi.loading = 'lazy'; vi.decoding = 'async';
-      viewer.append(vi);
-    }
-    const info = el('div','info');
-    const h2 = el('h2'); h2.id = 'heading'; h2.textContent = p.author;
-    const time = el('time') as HTMLTimeElement;
-    time.dateTime = p.time; time.textContent = fmt.format(new Date(p.time))+' 北京时间';
-    const pr = el('p'); pr.dir = 'auto'; pr.textContent = p.prompt;
-    const foot = el('footer');
-    const copy2 = el('button','copy');
-    copy2.type='button'; copy2.setAttribute('aria-live','polite'); copy2.textContent='复制提示词';
-    const a = el('a') as HTMLAnchorElement;
-    a.href = p.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = '查看原推 ↗';
-    foot.append(copy2,a);
-    info.append(h2,time,pr,foot);
-    tpl.content.append(viewer,info);
-    art.append(open,overlay,tpl);
+    art.append(open,overlay);
     return art;
   }
 
@@ -235,9 +171,6 @@ const date = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',dateStyle
     fill();
   };
   loadBtn.onclick = loadNext;
-  dialog.querySelector<HTMLButtonElement>('.close')!.onclick = ()=>dialog.close();
-  dialog.onclick = event => { if(event.target===dialog) dialog.close(); };
-  dialog.onclose = ()=>detail.replaceChildren();
   render();
   io.observe(sentinel);
 </script>
