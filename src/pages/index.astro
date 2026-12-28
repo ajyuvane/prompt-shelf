@@ -38,9 +38,8 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
         <a class="open" href={`/p/${p.slug}/`} aria-label={`查看 ${p.author} 的作品 ${i+1}`}>
           {p.type==='text' ?
             <div class="textcard">
-              <span class="badge">文字</span>
               <div class="excerpt" dir="auto">{p.prompt}</div>
-              <div class="meta">{p.author} · {date.format(new Date(p.time))}</div>
+              <div class="textmeta">文字 · @{p.author.replace(/^@+/, '')} · {date.format(new Date(p.time))}</div>
             </div> :
             <img src={p.cover} alt={p.prompt} loading={i<8?'eager':'lazy'} decoding="async"/>}
           {p.type==='video' && <span class="play" aria-hidden="true">▶</span>}
@@ -112,14 +111,12 @@ const poolJson = JSON.stringify(rest).replaceAll('<','\\u003C');
     const overlay = el('div','overlay');
     if(p.type==='text'){
       const body = el('div','textcard');
-      const badge = el('span','badge');
-      badge.textContent = '文字';
       const excerpt = el('div','excerpt');
       excerpt.dir = 'auto';
       excerpt.textContent = p.prompt;
-      const meta = el('div','meta');
-      meta.textContent = p.author + ' · ' + date.format(new Date(p.time));
-      body.append(badge,excerpt,meta);
+      const meta = el('div','textmeta');
+      meta.textContent = '文字 · @' + p.author.replace(/^@+/, '') + ' · ' + date.format(new Date(p.time));
+      body.append(excerpt,meta);
       open.append(body);
     } else {
       const img = el('img');
